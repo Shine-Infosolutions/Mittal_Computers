@@ -26,9 +26,10 @@ const CreateOrder = () => {
 
   const fetchProducts = async () => {
     try {
-      const response = await axios.get('https://computer-b.vercel.app/api/products/all')
+      const response = await axios.get('https://computer-b.vercel.app/api/products/all?limit=1000')
       const productsArray = Array.isArray(response.data) ? response.data : 
                            (response.data?.products || response.data?.data || [])
+      console.log('Fetched products:', productsArray.length)
       setProducts(productsArray)
     } catch (error) {
       console.error('Error fetching products:', error)
@@ -101,7 +102,12 @@ const CreateOrder = () => {
   }
 
   const getAllCategoryProducts = (categoryId) => {
-    return products.filter(product => product.category?._id === categoryId)
+    const filtered = products.filter(product => {
+      const catId = typeof product.category === 'object' ? product.category?._id : product.category
+      return catId === categoryId
+    })
+    console.log(`Category ${categoryId} has ${filtered.length} products`)
+    return filtered
   }
 
   const handleItemSelection = (itemType, productId) => {
@@ -154,6 +160,11 @@ const CreateOrder = () => {
       return
     }
 
+    if (!customerInfo.address?.trim()) {
+      toast.error('Customer address is required')
+      return
+    }
+
     if (selectedProducts.length === 0) {
       toast.error('Please add at least one product to the order')
       return
@@ -163,7 +174,7 @@ const CreateOrder = () => {
       customerName: customerInfo.name.trim(),
       customerEmail: customerInfo.email.trim(),
       customerPhone: customerInfo.phone || '',
-      address: customerInfo.address?.trim() || '',
+      address: customerInfo.address.trim(),
       items: selectedProducts.map(item => ({
         product: item._id,
         quantity: parseInt(item.orderQuantity),
@@ -181,7 +192,7 @@ const CreateOrder = () => {
       navigate('/orders')
     } catch (error) {
       console.error('Error creating order:', error)
-      toast.error('Failed to create order')
+      toast.error(error.response?.data?.message || 'Failed to create order')
     }
   }
 
@@ -234,7 +245,7 @@ const CreateOrder = () => {
           />
           <input
             type="text"
-            placeholder="Address (Optional)"
+            placeholder="Address *"
             value={customerInfo.address}
             onChange={(e) => setCustomerInfo({ ...customerInfo, address: e.target.value })}
             className="px-3 py-2 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-100 text-sm transition-all duration-200"
